@@ -107,10 +107,7 @@ JingerNote/
 - Web平台暂不支持导入功能
 - 移动平台和桌面平台使用SQLite进行本地存储
 
-## 贡献
-
-欢迎提交Issue和Pull Request来改进JingerNote！
 
 ## 许可证
 
-MIT License
+GPL-V3
