@@ -10,8 +10,9 @@ import 'dart:convert';
 
 class EditPage extends StatefulWidget {
   final Diary? diary;
+  final List<String>? categories;
   
-  const EditPage({super.key, this.diary});
+  const EditPage({super.key, this.diary, this.categories});
 
   @override
   State<EditPage> createState() => _EditPageState();
@@ -23,12 +24,14 @@ class _EditPageState extends State<EditPage> {
   final ImagePicker _picker = ImagePicker();
   bool _isPreviewMode = false;
   bool _isSplitView = true;
+  String _selectedCategory = '默认';
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.diary?.title ?? '');
     _contentController = TextEditingController(text: widget.diary?.content ?? '');
+    _selectedCategory = widget.diary?.category ?? '默认';
     // 添加监听器，实时更新预览
     _contentController.addListener(() {
       setState(() {});
@@ -83,9 +86,11 @@ class _EditPageState extends State<EditPage> {
       await DiaryService.updateDiary(
         Diary(
           id: widget.diary!.id,
+          uuid: widget.diary!.uuid,
           title: title,
           content: content,
           date: widget.diary!.date,
+          category: _selectedCategory,
         ),
       );
     } else {
@@ -93,9 +98,11 @@ class _EditPageState extends State<EditPage> {
       await DiaryService.addDiary(
         Diary(
           id: DateTime.now().millisecondsSinceEpoch,
+          uuid: Diary.generateUuid(),
           title: title,
           content: content,
           date: DateTime.now().toString().split(' ')[0],
+          category: _selectedCategory,
         ),
       );
     }
@@ -140,6 +147,30 @@ class _EditPageState extends State<EditPage> {
               decoration: const InputDecoration(
                 labelText: '标题',
                 border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // 类别选择
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: '类别',
+                border: OutlineInputBorder(),
+              ),
+              child: DropdownButton<String>(
+                value: _selectedCategory,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCategory = value!;
+                  });
+                },
+                items: (widget.categories ?? ['默认', '工作', '生活', '学习', '其他']).map((category) {
+                  return DropdownMenuItem<String>(
+                    value: category,
+                    child: Text(category),
+                  );
+                }).toList(),
+                isExpanded: true,
+                underline: const SizedBox(),
               ),
             ),
             const SizedBox(height: 16),
