@@ -80,12 +80,7 @@ JingerNote/
 └── README.md                # 项目说明
 ```
 
-## 注意事项
-
-- Web平台上的图片使用base64编码存储在Markdown文件中
-- Web平台暂不支持导入功能
 
 
 ## 许可证
-
 GPL-V3
