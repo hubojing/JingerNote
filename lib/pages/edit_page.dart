@@ -4,14 +4,16 @@ import 'package:jingernote/models/diary.dart';
 import 'package:jingernote/services/diary_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'dart:io';
-import 'dart:html' as html;
 import 'dart:convert';
+
+// 条件导入：仅在Web平台导入web_image_picker
+import 'package:jingernote/utils/web_image_picker.dart'
+    if (dart.library.io) 'package:jingernote/utils/platform_stub.dart';
 
 class EditPage extends StatefulWidget {
   final Diary? diary;
   final List<String>? categories;
-  
+
   const EditPage({super.key, this.diary, this.categories});
 
   @override
@@ -30,7 +32,8 @@ class _EditPageState extends State<EditPage> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.diary?.title ?? '');
-    _contentController = TextEditingController(text: widget.diary?.content ?? '');
+    _contentController =
+        TextEditingController(text: widget.diary?.content ?? '');
     _selectedCategory = widget.diary?.category ?? '默认';
     // 添加监听器，实时更新预览
     _contentController.addListener(() {
@@ -41,23 +44,12 @@ class _EditPageState extends State<EditPage> {
   Future<void> _pickImage() async {
     if (kIsWeb) {
       // Web平台使用FileReader来读取图片
-      final input = html.FileUploadInputElement()
-        ..accept = 'image/*';
-      input.click();
-      
-      input.onChange.listen((event) {
-        final file = input.files?.first;
-        if (file != null) {
-          final reader = html.FileReader();
-          reader.readAsDataUrl(file);
-          reader.onLoadEnd.listen((event) {
-            final base64Data = reader.result as String;
-            setState(() {
-              _contentController.text += '![Image]($base64Data)\n';
-            });
-          });
-        }
-      });
+      final base64Data = await pickImageWeb();
+      if (base64Data != null) {
+        setState(() {
+          _contentController.text += '![Image]($base64Data)\n';
+        });
+      }
     } else {
       // 移动平台和桌面平台使用image_picker
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
@@ -73,7 +65,7 @@ class _EditPageState extends State<EditPage> {
   void _saveDiary() async {
     final title = _titleController.text;
     final content = _contentController.text;
-    
+
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('请输入标题')),
@@ -163,7 +155,8 @@ class _EditPageState extends State<EditPage> {
                     _selectedCategory = value!;
                   });
                 },
-                items: (widget.categories ?? ['默认', '工作', '生活', '学习', '其他']).map((category) {
+                items: (widget.categories ?? ['默认', '工作', '生活', '学习', '其他'])
+                    .map((category) {
                   return DropdownMenuItem<String>(
                     value: category,
                     child: Text(category),

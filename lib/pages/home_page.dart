@@ -4,7 +4,6 @@ import 'package:jingernote/pages/edit_page.dart';
 import 'package:jingernote/models/diary.dart';
 import 'package:jingernote/services/diary_service.dart';
 import 'package:file_picker/file_picker.dart';
-import 'dart:io';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});

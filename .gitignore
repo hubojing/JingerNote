@@ -147,3 +147,25 @@ dist
 .pnp.*
 flutter/
 flutter_windows_3.19.6-stable.zip
+
+# Build artifacts and temporary files
+android-sdk/
+build_test/
+build_windows/
+electron/
+data/
+lib/utils/
+build_windows.bat
+build_windows.ps1
+build_windows_fix.bat
+build_windows_manual.bat
+cmdline-tools.zip
+file_selector_windows_plugin.dll
+flutter_assets/
+flutter_windows.dll
+icudtl.dat
+jingernote.exe
+permission_handler_windows_plugin.dll
+start_jingernote.py
+test_app.dart
+package.json
