@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:jingernote/pages/edit_page.dart';
+import 'package:jingernote/pages/sync_page.dart';
+import 'package:jingernote/pages/web_sync_page.dart'
+    if (dart.library.io) 'package:jingernote/pages/sync_page_stub.dart';
 import 'package:jingernote/models/diary.dart';
 import 'package:jingernote/services/diary_service.dart';
 import 'package:file_picker/file_picker.dart';
@@ -41,10 +44,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Diary> _getFilteredDiaries() {
+    List<Diary> filteredDiaries;
     if (_selectedCategory == '全部') {
-      return _diaries;
+      filteredDiaries = _diaries;
+    } else {
+      filteredDiaries = _diaries.where((diary) => diary.category == _selectedCategory).toList();
     }
-    return _diaries.where((diary) => diary.category == _selectedCategory).toList();
+    filteredDiaries.sort((a, b) => b.date.compareTo(a.date));
+    return filteredDiaries;
   }
 
   void _addDiary() {
@@ -213,12 +220,32 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _openSyncPage() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const SyncPage()),
+    );
+  }
+
+  void _openWebSyncPage() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const WebSyncPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('JingerNote'),
         actions: [
+          if (kIsWeb)
+            IconButton(
+              icon: const Icon(Icons.sync),
+              tooltip: '数据同步',
+              onPressed: _openWebSyncPage,
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -234,6 +261,10 @@ class _HomePageState extends State<HomePage> {
                 _addCategory();
               } else if (value == 'set_root_directory') {
                 _setRootDirectory();
+              } else if (value == 'sync') {
+                _openSyncPage();
+              } else if (value == 'web_sync') {
+                _openWebSyncPage();
               }
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -275,6 +306,21 @@ class _HomePageState extends State<HomePage> {
                   title: Text('设置保存目录'),
                 ),
               ),
+              const PopupMenuItem<String>(
+                value: 'sync',
+                child: ListTile(
+                  leading: Icon(Icons.sync),
+                  title: Text('同步到电脑'),
+                ),
+              ),
+              if (kIsWeb)
+                const PopupMenuItem<String>(
+                  value: 'web_sync',
+                  child: ListTile(
+                    leading: Icon(Icons.sync),
+                    title: Text('数据同步'),
+                  ),
+                ),
             ],
           ),
         ],

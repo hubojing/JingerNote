@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jingernote/utils/web_export.dart'
     if (dart.library.io) 'package:jingernote/utils/platform_stub.dart';
 import 'package:jingernote/models/diary.dart';
+import 'config_service.dart';
 
 class DiaryService {
   static List<Diary> _webDiaries = [];
@@ -33,9 +34,13 @@ class DiaryService {
       return savedPath;
     }
 
-    // 默认使用文档目录
-    final documentsDirectory = await getApplicationDocumentsDirectory();
-    _rootDirectory = documentsDirectory.path;
+    // 从配置文件读取或使用默认目录
+    final configPath = await ConfigService.getDataDirectory();
+    final defaultDir = Directory(configPath);
+    if (!defaultDir.existsSync()) {
+      defaultDir.createSync(recursive: true);
+    }
+    _rootDirectory = configPath;
     await prefs.setString('root_directory', _rootDirectory!);
     return _rootDirectory!;
   }
@@ -318,5 +323,16 @@ class DiaryService {
     await addDiary(diary);
 
     return diary;
+  }
+
+  // 清空所有日记
+  static Future<void> clearAllDiaries() async {
+    if (kIsWeb) {
+      _webDiaries.clear();
+      return;
+    }
+
+    _desktopDiaries.clear();
+    await _saveToJson();
   }
 }
