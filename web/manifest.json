@@ -1,12 +1,14 @@
 {
-    "name": "jingernote",
-    "short_name": "jingernote",
+    "name": "JingerNote",
+    "short_name": "JingerNote",
+    "id": "/",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#ECEEFB",
+    "theme_color": "#5B6CFF",
+    "description": "简洁优雅的跨端日记与笔记应用，支持 Markdown 编辑、分类管理与多端同步。",
+    "orientation": "any",
+    "categories": ["productivity", "notes"],
     "prefer_related_applications": false,
     "icons": [
         {

@@ -22,9 +22,23 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
 android {
     namespace "com.example.jingernote"
-    compileSdk 34
+    // Android 16（API 36）/ HyperOS 上相机需要 CameraX 1.5.x，而 1.5.x 要求
+    // compileSdk >= 35（低于 35 会报 "requires compile against version 35 or later"）。
+    // 注意：compileSdk 只影响编译期可用 API，不改变 targetSdk 的运行时行为，
+    // 因此这里升到 35 而 targetSdk 保持 34，不影响存储等既有逻辑。
+    compileSdk 35
+    // 正式 APK 文件名由下方 afterEvaluate 的 doLast 任务统一重命名为 JingerNote.apk
+    archivesBaseName = "JingerNote"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -41,7 +55,7 @@ android {
 
     defaultConfig {
         applicationId "com.example.jingernote"
-        minSdk 21
+        minSdk 23
         targetSdk 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
@@ -49,16 +63,23 @@ android {
 
     signingConfigs {
         release {
-            keyAlias 'jingernote'
-            keyPassword 'jingernote123'
-            storeFile file('../jingernote.jks')
-            storePassword 'jingernote123'
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
+            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+            storePassword keystoreProperties['storePassword']
         }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
+        }
         release {
             signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
         }
     }
 }
@@ -67,4 +88,44 @@ flutter {
     source '../..'
 }
 
-dependencies {}
+// 构建完成后将产物重命名为 JingerNote.apk（AGP 8 下 outputFileName 易被 Flutter 插件覆盖，故用后置任务）
+project.afterEvaluate {
+    tasks.named("assembleRelease") {
+        doLast {
+            def outDir = file("$buildDir/outputs/flutter-apk")
+            def src = new File(outDir, "app-release.apk")
+            if (src.exists()) {
+                def dst = new File(outDir, "JingerNote.apk")
+                dst.bytes = src.bytes
+                println "APK 已复制为: ${dst.name}（原 app-release.apk 保留）"
+            }
+            // 同步复制到项目根 output/apk/，生成扁平分发路径（避免深层嵌套）
+            def finalApk = new File(outDir, "JingerNote.apk")
+            if (finalApk.exists()) {
+                def rootOut = new File(rootDir, "../output/apk")
+                rootOut.mkdirs()
+                def rootDst = new File(rootOut, "JingerNote.apk")
+                rootDst.bytes = finalApk.bytes
+                println "APK 已同步到分发目录: ${rootDst.absolutePath}"
+            }
+        }
+    }
+}
+
+dependencies {
+    // CameraX 提升到 1.5.1（要求 compileSdk >= 35，见上方 compileSdk 说明）。
+    // mobile_scanner 5.1.1 默认依赖 CameraX 1.3.3：该版本在 Android 15/16（小米
+    // HyperOS 等）上会出现相机起不来，且 ProcessCameraProvider 的 future 永不完成
+    // ——既无成功回调也无错误回调，Dart 层只能干等（表现为一直转圈/黑屏）。
+    // 1.4.2 曾作为过渡版本，但对 Android 16 支持不足；1.5.1 是官方推荐稳定版，
+    // 含 Android 16 适配与并发相机的关键修复。
+    // Gradle 依赖冲突解决默认取最高版本，这里直接声明即可覆盖插件的传递依赖。
+    implementation 'androidx.camera:camera-core:1.5.1'
+    implementation 'androidx.camera:camera-camera2:1.5.1'
+    implementation 'androidx.camera:camera-lifecycle:1.5.1'
+    implementation 'androidx.camera:camera-view:1.5.1'
+
+    // ML Kit 条码识别：插件默认 17.2.0，其 native 库未按 16KB 页对齐，
+    // 在 Android 15+ 的 16KB 页设备上会加载失败；17.3.0 起 arm64/x86_64 已对齐。
+    implementation 'com.google.mlkit:barcode-scanning:17.3.0'
+}

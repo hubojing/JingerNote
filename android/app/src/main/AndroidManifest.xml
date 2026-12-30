@@ -1,13 +1,29 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     
     <!-- 网络权限 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
+    <!-- 扫码连接电脑需要相机。
+         必须**在本应用的 manifest 中显式声明**：permission_handler 会检查应用
+         manifest 里是否登记了对应权限，查不到就直接判定为 denied，
+         即使系统设置里用户已经授权（表现为「明明开了权限，App 还说没权限」）。
+         mobile_scanner 的 manifest 虽然也会合并进来，但显式声明更可靠。 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Android 11+ 作用域存储下，若要写入用户指定的任意文件夹（内部存储任意位置），
+         需申请“所有文件访问”权限。本应用为侧载 APK、用户自行选择保存目录的场景，
+         授予后即可用 dart:io 直写任意位置；Google Play 上架才受限，侧载不受影响。 -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     
     <application
-        android:label="jingernote"
+        android:label="JingerNote"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

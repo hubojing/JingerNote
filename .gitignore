@@ -76,6 +76,11 @@ flutter_windows_*.zip
 .flutter-plugins-dependencies
 .metadata
 同步到git.bat
+android/jingernote.jks
+*.jks
+*.keystore
+生成固定签名APK.bat
+android/key.properties
 
 # Coverage directory used by tools like istanbul
 coverage
@@ -172,7 +177,7 @@ build_test/
 build_windows/
 electron/
 data/
-lib/utils/
+tools/msb/
 build_windows.bat
 build_windows.ps1
 build_windows_fix.bat
@@ -187,3 +192,6 @@ permission_handler_windows_plugin.dll
 start_jingernote.py
 test_app.dart
 package.json
+
+# 分发产物（由构建脚本自动生成到项目根 output/，扁平路径）
+output/

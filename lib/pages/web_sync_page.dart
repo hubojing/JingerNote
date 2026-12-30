@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:html' as html;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import '../models/diary.dart';
 import '../services/diary_service.dart';
 
@@ -18,7 +19,6 @@ class _WebSyncPageState extends State<WebSyncPage> {
   bool _isLoading = false;
   String? _status;
   bool _statusSuccess = false;
-  int? _diaryCount;
 
   /// 保存web端数据到服务器
   Future<void> _saveWebDataToServer() async {
@@ -144,7 +144,6 @@ class _WebSyncPageState extends State<WebSyncPage> {
       }
 
       setState(() {
-        _diaryCount = diaries.length;
         _status = '导入成功！共 $added 条日记';
         _statusSuccess = true;
       });
@@ -173,7 +172,7 @@ class _WebSyncPageState extends State<WebSyncPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('数据同步'),
+        title: const Text('与手机同步'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
       body: SingleChildScrollView(
@@ -181,6 +180,60 @@ class _WebSyncPageState extends State<WebSyncPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Card(
+              color: Colors.blue.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(LucideIcons.qrCode, color: Colors.blue, size: 32),
+                        SizedBox(width: 8),
+                        Text(
+                          '扫码同步',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Image.network(
+                        '/api/sync/qrcode?url=${Uri.base.origin}',
+                        width: 200,
+                        height: 200,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 200,
+                            height: 200,
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.grey),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(LucideIcons.qrCode, size: 48, color: Colors.grey),
+                                  SizedBox(height: 8),
+                                  Text('请先启动服务器', style: TextStyle(color: Colors.grey)),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      Uri.base.origin,
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -196,7 +249,7 @@ class _WebSyncPageState extends State<WebSyncPage> {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: _isLoading ? null : _importSyncData,
-                      icon: const Icon(Icons.download),
+                      icon: const Icon(LucideIcons.download),
                       label: const Text('从手机导入数据'),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -223,7 +276,7 @@ class _WebSyncPageState extends State<WebSyncPage> {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: _isLoading ? null : _saveWebDataToServer,
-                      icon: const Icon(Icons.upload),
+                      icon: const Icon(LucideIcons.upload),
                       label: const Text('保存数据到服务器'),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -252,22 +305,11 @@ class _WebSyncPageState extends State<WebSyncPage> {
                     const SizedBox(height: 8),
                     const Text('2. 手机打开「同步到电脑」'),
                     const SizedBox(height: 8),
-                    const Text('3. 扫描电脑 /sync 页面的二维码'),
+                    const Text('3. 扫描上方二维码'),
                     const SizedBox(height: 8),
                     const Text('4. 在手机选择「从电脑同步」'),
                     const SizedBox(height: 8),
                     const Text('5. 手机发送数据后，点击「从手机导入」'),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        html.window.open('/sync', '_blank');
-                      },
-                      icon: const Icon(Icons.qr_code),
-                      label: const Text('打开二维码页面'),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -289,7 +331,7 @@ class _WebSyncPageState extends State<WebSyncPage> {
                   child: Row(
                     children: [
                       Icon(
-                        _statusSuccess ? Icons.check_circle : Icons.error,
+                        _statusSuccess ? LucideIcons.checkCircle : LucideIcons.alertCircle,
                         color: _statusSuccess ? Colors.green : Colors.red,
                       ),
                       const SizedBox(width: 12),

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:network_info_plus/network_info_plus.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_cors_headers/shelf_cors_headers.dart';
@@ -13,9 +12,29 @@ import 'diary_service.dart';
 class SyncServer {
   static HttpServer? _server;
   static String? _ipAddress;
-  static int _port = 8080;
+  static const int _port = 8080;
   static bool get isRunning => _server != null;
   static String get address => _ipAddress != null ? 'http://$_ipAddress:$_port' : '';
+
+  /// 通过 dart:io 获取本机局域网 IPv4 地址（跳过回环与链路本地地址）。
+  static Future<String?> _getLocalIp() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLoopback: false,
+      );
+      for (final iface in interfaces) {
+        for (final addr in iface.addresses) {
+          final ip = addr.address;
+          // 跳过 169.254.x.x 链路本地地址
+          if (!ip.startsWith('169.254.')) return ip;
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
 
   /// 启动服务器
   static Future<String?> start() async {
@@ -24,12 +43,11 @@ class SyncServer {
     }
 
     try {
-      // 获取本机 IP
-      final info = NetworkInfo();
-      _ipAddress = await info.getWifiIP();
-      
+      // 获取本机局域网 IPv4 地址（使用 dart:io，避免额外原生依赖）
+      _ipAddress = await _getLocalIp();
+
       if (_ipAddress == null) {
-        return '无法获取 Wi-Fi IP 地址，请确保已连接 Wi-Fi';
+        return '无法获取局域网 IP 地址，请确保已连接 Wi-Fi';
       }
 
       // 创建路由处理器
@@ -177,9 +195,8 @@ async function syncData() {
       final diaries = data['diaries'] as List;
       
       // 导入日记
-      for (final item in diaries) {
-        // 这里可以实现合并逻辑
-        // 简单起见，直接添加（如果 ID 已存在则更新）
+      for (final _ in diaries) {
+        // TODO: 实现合并逻辑（若 ID 已存在则更新）
       }
       
       return Response.ok(

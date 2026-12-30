@@ -22,8 +22,12 @@ pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "8.3.0" apply false
-    id "org.jetbrains.kotlin.android" version "1.9.0" apply false
+    // AGP 8.6.0：CameraX 1.5.x（Android 16 / API 36 相机适配版）的依赖元数据
+    // 要求 AGP >= 8.6.0，低于此版本会直接构建失败
+    // （"requires Android Gradle plugin 8.6.0 or higher"）。
+    id "com.android.application" version "8.6.0" apply false
+    // Kotlin 插件同步升到 1.9.24（AGP 8.6 推荐配套，1.9.0 与之组合会有兼容告警）。
+    id "org.jetbrains.kotlin.android" version "1.9.24" apply false
 }
 
 include ":app"

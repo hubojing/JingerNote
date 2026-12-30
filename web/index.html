@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,19 +18,61 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="JingerNote —— 简洁优雅的跨端日记与笔记应用，支持 Markdown 编辑、分类管理与多端同步。">
+  <meta name="theme-color" content="#5B6CFF">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#8E9BFF">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="jingernote">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JingerNote">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>jingernote</title>
+  <title>JingerNote</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    :root { --brand: #5B6CFF; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      background: #ECEEFB;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0B0D12; }
+      .loader__spinner { border-color: rgba(142, 155, 255, 0.18); border-top-color: #8E9BFF; }
+      .loader__text { color: #C9CEFF; }
+    }
+
+    /* 首屏品牌加载占位，Flutter 首帧渲染后由 Dart 侧添加 .hidden 淡出 */
+    #loader {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 18px;
+      transition: opacity 0.4s ease;
+      z-index: 9999;
+      /* 默认就关闭点击拦截，避免首屏占位层吞掉画布上的所有手势 */
+      pointer-events: none;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .loader__spinner {
+      width: 42px; height: 42px;
+      border: 4px solid rgba(91, 108, 255, 0.18);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .loader__text {
+      font-size: 15px; font-weight: 600; letter-spacing: 0.3px;
+      color: #5B6CFF;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 
   <script>
     // The value below is injected by flutter build, do not touch.
@@ -40,19 +82,63 @@
   <script src="flutter.js" defer></script>
 </head>
 <body>
+  <div id="loader">
+    <div class="loader__spinner"></div>
+    <div class="loader__text">JingerNote</div>
+  </div>
   <script>
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
+    // 出错时把错误信息显示到首屏占位，避免“白屏无提示”
+    function showFatal(msg) {
+      var el = document.getElementById('loader');
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.style.pointerEvents = 'auto';
+      el.innerHTML =
+        '<div style="max-width:520px;padding:24px;text-align:center;font-family:sans-serif">' +
+        '<div style="font-size:18px;font-weight:700;margin-bottom:12px;color:#5B6CFF">页面加载失败</div>' +
+        '<div style="font-size:13px;color:#666;white-space:pre-wrap;word-break:break-word">' +
+        String(msg).replace(/</g, '&lt;') + '</div>' +
+        '<div style="font-size:12px;color:#999;margin-top:14px">请按 Ctrl+Shift+R 强制刷新；若仍失败，请把上面的错误信息发给我。</div>' +
+        '</div>';
+    }
+    window.addEventListener('error', function (e) {
+      showFatal((e && e.message) ? e.message : 'Unknown error');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      showFatal((e && e.reason) ? (e.reason.message || e.reason) : 'Unhandled promise rejection');
+    });
+
+    window.addEventListener('load', function (ev) {
+      var booted = false;
+      // 兜底：若 12 秒后仍未渲染出首帧，提示加载失败（多为渲染引擎初始化失败）
+      var watchdog = setTimeout(function () {
+        if (!booted) showFatal('应用初始化超时，可能是当前环境无法加载所需的渲染/运行环境。');
+      }, 12000);
+
+      try {
+        _flutter.loader.loadEntrypoint({
+          serviceWorker: {
+            serviceWorkerVersion: serviceWorkerVersion,
+          },
+          onEntrypointLoaded: function (engineInitializer) {
+            engineInitializer.initializeEngine().then(function (appRunner) {
+              appRunner.runApp();
+              booted = true;
+              clearTimeout(watchdog);
+              // Flutter 首帧渲染后隐藏品牌加载占位（不依赖 Dart 侧，作为交互兜底）
+              var hideLoader = function () {
+                var el = document.getElementById('loader');
+                if (el) el.classList.add('hidden');
+              };
+              requestAnimationFrame(function () {
+                requestAnimationFrame(hideLoader);
+              });
+            }).catch(function (err) { showFatal(err && err.message ? err.message : err); });
+          }
+        });
+      } catch (err) {
+        showFatal(err && err.message ? err.message : err);
+      }
     });
   </script>
 </body>

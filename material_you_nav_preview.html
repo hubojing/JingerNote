@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JingerNote 导航预览 · 日记 / 分类 / 我的</title>
+<style>
+  :root{
+    --p:#4D44E3;--on-p:#FFFFFF;--pc:#E2DFFF;--on-pc:#0F0069;
+    --sec:#5E5C71;--sc:#E3E0F9;--on-sc:#1A1A2C;
+    --surf:#FFFBFF;--on-surf:#1C1B1F;--sv:#E4E1EC;--on-sv:#47464F;
+    --line:#E8E8EB;--hover:#F6F5F8;--olv:#C8C5D0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#ECEBF1;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;color:#1C1B1F;padding:28px 20px 48px}
+  .head{max-width:1120px;margin:0 auto 22px}
+  .head h1{font-size:18px;font-weight:500;margin-bottom:6px}
+  .head p{font-size:13px;color:#5E5C71;line-height:1.8}
+  .wrap{max-width:1120px;margin:0 auto;display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+  .phone{width:352px;height:742px;flex:none;background:var(--surf);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(28,27,31,.16);font-size:14px}
+  .side{flex:1;min-width:280px;display:flex;flex-direction:column;gap:12px}
+  .card{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 8px rgba(28,27,31,.05)}
+  .card h2{font-size:14px;font-weight:500;margin-bottom:8px;color:#1C1B1F}
+  .card p,.card li{font-size:12px;color:#5E5C71;line-height:1.9}
+  .card ul{margin-left:16px}
+  .legend{display:inline-flex;align-items:center;gap:6px;background:var(--sc);color:var(--on-sc);border-radius:8px;padding:3px 9px;font-size:11px;margin-right:5px}
+
+  .status{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px}
+  .appbar{height:56px;flex:none;display:flex;align-items:center;padding:0 10px 0 16px;gap:2px;background:var(--surf);border-bottom:1px solid var(--line)}
+  .appbar .title{font-size:22px;font-weight:400;flex:1;color:var(--on-surf)}
+  .icobtn{width:40px;height:40px;border:0;background:transparent;border-radius:20px;display:grid;place-items:center;color:var(--on-sv);cursor:pointer;flex:none}
+  .icobtn:hover{background:var(--hover)}
+  .icobtn.on{color:var(--p)}
+  .appbar.searchmode{background:var(--surf);gap:6px;padding-left:8px}
+  .appbar.searchmode .sinput{flex:1;height:40px;border:0;background:transparent;outline:0;font-size:13px;color:var(--on-surf);font-family:inherit}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .body{flex:1;min-height:0;overflow:auto;scrollbar-width:none}
+  .body::-webkit-scrollbar{display:none}
+  .page{display:none;height:100%;flex-direction:column}
+  .page.active{display:flex}
+
+  /* 分类文字 Tab：无底色、无圆角、无描边，选中靠字色 + 短横条 */
+  .filter{display:flex;align-items:stretch;gap:2px;height:44px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);flex:none}
+  .chips{display:flex;gap:20px;flex:1;overflow:hidden;align-items:stretch}
+  .chip{position:relative;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:var(--on-sv);font-size:13px;font-weight:400;white-space:nowrap;display:inline-flex;align-items:center;cursor:pointer;font-family:inherit}
+  .chip.on{color:var(--p);font-weight:500}
+  .chip.on::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:20px;height:2px;background:var(--p)}
+  .folderbtn{width:36px;height:44px;border:0;border-radius:0;background:transparent;color:var(--on-sv);padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+  .folderbtn:hover{color:var(--p)}
+  .folderbtn svg{width:18px;height:18px}
+  .sec-title{padding:8px 16px 6px;font-size:12px;color:var(--on-sv)}
+
+  /* 通栏列表：整行横贯屏幕，靠 1px 缩进分隔线建立层次 */
+  .list{padding:0 0 24px;display:flex;flex-direction:column;overflow:auto}
+  .card2{position:relative;background:transparent;padding:11px 16px;cursor:pointer}
+  .card2 + .card2::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--line)}
+  .card2:hover{background:var(--hover)}
+  .r1{display:flex;align-items:center;gap:6px}
+  .r1 .t{font-size:15px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .more{color:var(--on-sv);font-size:13px;line-height:1;flex:none}
+  .meta{margin-top:3px;color:var(--on-sv);font-size:11px}
+  .empty{padding:36px 20px;text-align:center;color:var(--on-sv);font-size:12px;line-height:1.9}
+
+  .calhead{display:flex;align-items:center;justify-content:space-between;padding:2px 16px 6px}
+  .calhead .m{font-size:16px}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 12px}
+  .wd{text-align:center;font-size:11px;color:var(--on-sv);padding:4px 0 6px}
+  .day{height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;cursor:pointer;border:1px solid transparent}
+  .day:hover{background:var(--hover)}
+  .day.today{border-color:var(--p)}
+  .day.sel{background:var(--sc);color:var(--on-sc)}
+  .dot{width:4px;height:4px;border-radius:2px;background:var(--p)}
+  .daylabel{padding:10px 16px 6px;font-size:12px;color:var(--on-sv)}
+  .daylist{padding:0 0 24px;display:flex;flex-direction:column;overflow:auto}
+
+  /* 分类总览 / 整理：同样通栏 + 线 */
+  .catlist{padding:0 0 24px;overflow:auto}
+  .cattile{position:relative;display:flex;align-items:center;gap:12px;background:transparent;padding:10px 16px;cursor:pointer}
+  .cattile + .cattile::before{content:"";position:absolute;left:52px;right:0;top:0;height:1px;background:var(--line)}
+  .cattile:hover{background:var(--hover)}
+  .cattile svg{width:20px;height:20px;color:var(--p)}
+  .cattile .tx{flex:1}
+  .cattile .tx b{font-size:14px;font-weight:400}
+  .cattile .tx small{display:block;font-size:11px;color:var(--on-sv);margin-top:2px}
+  .del{width:32px;height:32px;border:0;background:transparent;border-radius:16px;color:var(--on-sv);display:grid;place-items:center;cursor:pointer}
+  .del:hover{background:var(--hover)}
+  .del svg{width:16px;height:16px;color:var(--on-sv)}
+  .hint{padding:10px 16px;font-size:11px;color:var(--on-sv);line-height:1.8}
+  .orgrow{position:relative;display:flex;align-items:center;gap:8px;padding:8px 16px;background:transparent;cursor:pointer}
+  .orgrow + .orgrow::before{content:"";position:absolute;left:46px;right:0;top:0;height:1px;background:var(--line)}
+  .orgrow:hover{background:var(--hover)}
+  .orgrow input{width:18px;height:18px;accent-color:var(--p)}
+  .orgrow .t{flex:1;font-size:13px}
+  .orgrow small{display:block;font-size:11px;color:var(--on-sv);margin-top:2px}
+  .orgrow button{width:34px;height:34px;border:0;background:transparent;border-radius:17px;display:grid;place-items:center;color:var(--on-sv);cursor:pointer}
+  .orgrow button svg{width:17px;height:17px}
+  .movebtn{border:0;background:transparent;color:var(--p);font-size:13px;cursor:pointer;font-family:inherit;padding:0 8px}
+  .sheet{position:absolute;inset:0;background:rgba(28,27,31,.32);display:none;align-items:flex-end;z-index:5}
+  .sheet.show{display:flex}
+  .sheetbox{width:100%;background:var(--surf);border-radius:20px 20px 0 0;padding:20px 18px 26px}
+  .sheetbox h3{font-size:18px;font-weight:500;margin-bottom:12px}
+  .opt{padding:12px 8px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px}
+  .opt:hover{background:var(--hover)}
+
+  /* 我的：通栏设置行 */
+  .profile{display:flex;align-items:center;gap:12px;padding:8px 16px 14px;border-bottom:1px solid var(--line)}
+  .avatar{width:52px;height:52px;border-radius:26px;background:var(--pc);display:grid;place-items:center;color:var(--on-pc);font-size:20px}
+  .profile .n{font-size:17px}
+  .profile .s{font-size:11px;color:var(--on-sv);margin-top:3px}
+  .sync{padding:12px 16px;border-bottom:1px solid var(--line);background:transparent;display:flex;align-items:center;gap:12px;cursor:pointer}
+  .sync:hover{background:var(--hover)}
+  .sync .ic{width:36px;display:grid;place-items:center;color:var(--p)}
+  .sync .tx{flex:1}
+  .sync .tx b{font-size:14px;font-weight:500;color:var(--on-surf)}
+  .sync .tx small{display:block;font-size:11px;color:var(--on-sv);margin-top:3px}
+  .sync svg{color:var(--on-sv);width:18px;height:18px}
+  .group{margin:0;background:transparent;border-bottom:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:var(--hover)}
+  .row svg{width:18px;height:18px;color:var(--on-sv)}
+  .row .tx{flex:1}
+  .row .tx b{font-size:13px;font-weight:400}
+  .row .tx small{display:block;font-size:11px;color:var(--on-sv);margin-top:2px}
+  .row .v{font-size:11px;color:var(--on-sv)}
+
+  .fab{position:absolute;right:18px;bottom:88px;width:56px;height:56px;border:0;border-radius:16px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.16)}
+  .fab svg{width:24px;height:24px}
+  .nav{height:72px;flex:none;background:var(--surf);display:flex;align-items:flex-start;justify-content:space-around;padding-top:10px;border-top:1px solid var(--line)}
+  .nav button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--on-sv);font-size:11px;cursor:pointer;font-family:inherit}
+  .nav button .ind{width:56px;height:30px;border-radius:16px;display:grid;place-items:center}
+  .nav button.on .ind{background:var(--sc);color:var(--on-sc)}
+  .nav button svg{width:21px;height:21px}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>JingerNote 界面预览 · 纯白通栏列表 + 文字 Tab</h1>
+  <p>去掉圆角色块，整页以纯白通栏列表 + 1px 分隔线建立层次；分类栏改为无框文字 Tab；导航仍是 日记 / 分类 / 我的，同步中心保留在「我的」第一行。<b>可直接点击体验</b>。</p>
+</div>
+<div class="wrap">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+
+    <div class="appbar" id="barNormal">
+      <div class="title" id="barTitle">JingerNote</div>
+      <div id="diaryIcons" style="display:flex">
+        <button class="icobtn on" id="viewToggle" title="切换到日历视图" onclick="toggleView()"><svg viewBox="0 0 24 24" id="viewIcon"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></button>
+        <button class="icobtn" title="按标签筛选" onclick="alert('标签筛选（保持现有功能）')"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></button>
+        <button class="icobtn" title="搜索" onclick="openSearch()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      </div>
+      <button class="icobtn" id="catAdd" style="display:none" title="新建文件夹" onclick="alert('新建文件夹弹窗')"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 11v6M9 14h6"/></svg></button>
+    </div>
+    <div class="appbar searchmode" id="barSearchMode" style="display:none">
+      <button class="icobtn" title="返回" onclick="closeSearch()"><svg viewBox="0 0 24 24"><path d="M20 11H4M11 18l-7-7 7-7"/></svg></button>
+      <input class="sinput" id="sinput" placeholder="搜索标题、内容、类别或日期…" oninput="doSearch()">
+      <button class="icobtn" title="清除" onclick="document.getElementById('sinput').value='';doSearch()"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+
+    <div class="body">
+      <div class="page active" id="page-diary">
+        <div class="filter" id="filterRow">
+          <div class="chips"><button class="chip on" onclick="pickChip(this)">全部</button><button class="chip" onclick="pickChip(this)">生活</button><button class="chip" onclick="pickChip(this)">技术</button><button class="chip" onclick="pickChip(this)">读书</button></div>
+          <button class="folderbtn" title="全部文件夹" onclick="go('cats')"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>
+        </div>
+        <div class="sec-title" id="searchTip" style="display:none">找到 <span id="hitCount">4</span> 篇日记</div>
+        <div id="viewList" class="list"></div>
+        <div id="viewCal" style="display:none;flex:1;min-height:0">
+          <div class="calhead"><button class="icobtn" onclick="shiftMonth(-1)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="m" id="monthLabel">2026年12月</span><button class="icobtn" onclick="shiftMonth(1)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <div class="wd" style="display:grid;grid-template-columns:repeat(7,1fr);padding:0 12px"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="calgrid" id="calGrid"></div>
+          <div class="daylabel" id="dayLabel"></div>
+          <div class="daylist" id="dayList"></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-cats">
+        <div id="catOverview" class="catlist"></div>
+        <div id="catOrganize" style="display:none;flex:1;min-height:0;overflow:auto">
+          <div class="sec-title" id="orgTitle"></div>
+          <div id="orgList"></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-me">
+        <div class="profile"><div class="avatar">J</div><div><div class="n">JingerNote</div><div class="s">本地优先的个人日记</div></div></div>
+        <div class="sync" onclick="alert('打开完整同步中心（功能不变）')">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></svg></div>
+          <div class="tx"><b>同步中心</b><small>与电脑同步日记、扫码连接</small></div>
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </div>
+        <div class="group">
+          <div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><div class="tx"><b>主题模式</b></div><span class="v">跟随系统</span></div>
+          <div class="row"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg><div class="tx"><b>数据保存目录</b><small>D:\JingerNote数据</small></div><span class="v">更改</span></div>
+          <div class="row"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><div class="tx"><b>导入与导出</b></div><span class="v">›</span></div>
+        </div>
+        <div class="group">
+          <div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg><div class="tx"><b>关于 JingerNote</b><small>版本 1.0.0 · 支持 Markdown 的跨平台笔记</small></div></div>
+          <div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><div class="tx"><b>作者</b></div><span class="v">jinger</span></div>
+          <div class="row" style="cursor:pointer" onclick="window.open('https://github.com/hubojing','_blank')"><svg viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-6a5 5 0 0 0-1.4-3.5 4.5 4.5 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.3 0C6.2 2.8 5.1 3.1 5.1 3.1a4.5 4.5 0 0 0-.1 3.2A5 5 0 0 0 3.5 9.5c0 4 3 6 6 6a4.8 4.8 0 0 0-1 3.5V22"/></svg><div class="tx"><b>GitHub</b><small>github.com/hubojing</small></div><span class="v">›</span></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="fab" id="fab" title="写日记" onclick="alert('写日记')"><svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4zM14 6l4 4"/></svg></button>
+
+    <div class="sheet" id="moveSheet">
+      <div class="sheetbox">
+        <h3>移动到文件夹</h3>
+        <div id="moveOpts"></div>
+        <button class="opt" onclick="closeMove()" style="color:var(--on-sv)">取消</button>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="on" id="nav-diary" onclick="go('diary')"><span class="ind"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 4v16M12 8h5M12 12h5"/></svg></span>日记</button>
+      <button id="nav-cats" onclick="go('cats')"><span class="ind"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>分类</button>
+      <button id="nav-me" onclick="go('me')"><span class="ind"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>我的</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>这一版的设计语言</h2>
+      <ul>
+        <li><span class="legend">通栏列表</span>整行横贯屏幕、纯白底、无圆角无盒子；层次只靠 1px 缩进分隔线 + 字阶 + 按压态</li>
+        <li><span class="legend">文字 Tab</span>「全部 / 生活 / 技术」无底色、无圆角、无描边，选中靠主色字 + 20px 短横条</li>
+        <li><span class="legend">统一</span>分类页、整理页、设置页一并改成通栏列表，整页不再有圆角色块</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>为什么不调圆角数值</h2>
+      <p>圆角本身不丑，丑的是「圆角 + 色块 + 卡片间距」叠在窄屏上，把列表切成一格格小盒子；色块调深就发紫，调浅就没层次。去掉盒子、改用线，问题从根上消失，信息密度也更高。Apple 备忘录、Things、飞书移动端都是这套。</p>
+    </div>
+    <div class="card">
+      <h2>导航结构不变</h2>
+      <p>日记 / 分类 / 我的三栏；搜索在日记页就地展开，列表 / 日历切换收进顶栏，同步中心完整保留在「我的」第一行。分类仍是纯元数据，移动或删除都不动磁盘文件。</p>
+    </div>
+    <div class="card">
+      <h2>当前状态</h2>
+      <p>此页与 Flutter 代码、<code>output/apk/JingerNote.apk</code> 保持一致；全量单元测试通过。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const diaries=[
+  {u:'u1',t:'周末去爬山',c:'生活',d:'12-26',day:26},
+  {u:'u2',t:'Flutter 学习笔记',c:'技术',d:'12-24',day:24},
+  {u:'u3',t:'读书摘录与随想',c:'读书',d:'12-20',day:20},
+  {u:'u4',t:'年度计划复盘',c:'生活',d:'12-18',day:18}
+];
+const cats=['默认','生活','技术','读书'];
+const markedDays=[26,24,20,18,12,5];
+let month=11,year=2026,selDay=26,view='list',searching=false;
+let activeCat=null,selected=new Set(),pendingMove=[];
+
+function pickChip(el){
+  el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  const name=el.textContent;
+  renderList(name==='全部'?diaries:diaries.filter(d=>d.c===name));
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function cardHTML(d){return '<div class="card2"><div class="r1"><span class="t">'+esc(d.t)+'</span><span class="more">···</span></div><div class="meta">'+esc(d.d)+' · '+esc(d.c)+'</div></div>'}
+function renderList(list){
+  document.getElementById('viewList').innerHTML=list.length?list.map(cardHTML).join(''):'<div class="empty">没有找到相关日记<br>换个关键词试试</div>';
+}
+function renderCal(){
+  const lead=(new Date(year,month,1).getDay()+6)%7;
+  const days=new Date(year,month+1,0).getDate();
+  document.getElementById('monthLabel').textContent=year+'年'+(month+1)+'月';
+  let h='';
+  for(let i=0;i<lead;i++)h+='<div class="day"></div>';
+  for(let d=1;d<=days;d++){
+    const has=month===11&&year===2026&&markedDays.includes(d);
+    const cls='day'+(d===selDay?' sel':'')+(month===11&&year===2026&&d===28?' today':'');
+    h+='<div class="'+cls+'" onclick="pickDay('+d+')">'+d+(has?'<span class="dot"></span>':'')+'</div>';
+  }
+  document.getElementById('calGrid').innerHTML=h;
+  renderDay();
+}
+function renderDay(){
+  const list=month===11&&year===2026?diaries.filter(d=>d.day===selDay):[];
+  document.getElementById('dayLabel').textContent=(month+1)+'月'+selDay+'日 · '+list.length+' 篇日记';
+  document.getElementById('dayList').innerHTML=list.length?list.map(cardHTML).join(''):'<div class="empty">这天还没有日记<br>点右下角按钮写一篇吧</div>';
+}
+function pickDay(d){selDay=d;renderCal()}
+function shiftMonth(n){month+=n;if(month<0){month=11;year--}if(month>11){month=0;year++}selDay=1;renderCal()}
+function toggleView(){
+  if(searching)return;
+  view=view==='list'?'cal':'list';
+  document.getElementById('viewList').style.display=view==='list'?'block':'none';
+  document.getElementById('viewCal').style.display=view==='cal'?'flex':'none';
+  document.getElementById('viewToggle').title=view==='list'?'切换到日历视图':'切换到列表视图';
+  document.getElementById('viewIcon').innerHTML=view==='list'
+    ?'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>'
+    :'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>';
+}
+
+function openSearch(){
+  searching=true;
+  document.getElementById('barNormal').style.display='none';
+  document.getElementById('barSearchMode').style.display='flex';
+  document.getElementById('filterRow').style.display='none';
+  document.getElementById('searchTip').style.display='block';
+  document.getElementById('viewCal').style.display='none';
+  document.getElementById('viewList').style.display='block';
+  document.getElementById('sinput').focus();
+  doSearch();
+}
+function closeSearch(){
+  searching=false;
+  document.getElementById('sinput').value='';
+  document.getElementById('barNormal').style.display='flex';
+  document.getElementById('barSearchMode').style.display='none';
+  document.getElementById('filterRow').style.display='flex';
+  document.getElementById('searchTip').style.display='none';
+  if(view==='cal')document.getElementById('viewCal').style.display='flex';
+  doSearch();
+}
+function doSearch(){
+  const q=document.getElementById('sinput').value.trim();
+  const list=q?diaries.filter(d=>(d.t+d.c+d.d).includes(q)):diaries;
+  document.getElementById('hitCount').textContent=list.length;
+  renderList(list);
+}
+
+function renderCatOverview(){
+  let h='<div class="hint" style="padding-top:6px">全部分类 · '+cats.length+' 个</div>';
+  for(const c of cats){
+    const n=diaries.filter(d=>d.c===c).length;
+    h+='<div class="cattile" onclick="openCat(\''+c+'\')">'
+      +'<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>'
+      +'<div class="tx"><b>'+esc(c)+'</b><small>'+n+' 篇日记</small></div>'
+      +(c==='默认'?'':'<button class="del" title="删除文件夹" onclick="event.stopPropagation();alert(\'删除文件夹「'+c+'」？日记转入默认\')"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>')
+      +'<svg viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--on-sv)"><path d="M9 5l7 7-7 7"/></svg>'
+      +'</div>';
+  }
+  h+='<div class="hint">点进分类可打开日记查看，或勾选批量移动；分类是纯元数据，不会改动磁盘文件。</div>';
+  document.getElementById('catOverview').innerHTML=h;
+}
+function openCat(c){
+  activeCat=c;selected.clear();
+  document.getElementById('catOverview').style.display='none';
+  document.getElementById('catOrganize').style.display='flex';
+  document.getElementById('barTitle').textContent=c;
+  renderOrganize();
+}
+function renderOrganize(){
+  const items=diaries.filter(d=>d.c===activeCat);
+  document.getElementById('orgTitle').innerHTML=(selected.size? '已选 '+selected.size+' 篇' : activeCat+' · '+items.length+' 篇日记')
+    +(selected.size?'  ·  <button class="movebtn" onclick="askMove()">移动到</button>':'');
+  document.getElementById('orgList').innerHTML=items.length?items.map(d=>
+    '<div class="orgrow" onclick="rowClick(\''+d.u+'\')">'
+    +'<input type="checkbox" '+(selected.has(d.u)?'checked':'')+' onclick="event.stopPropagation();toggleSel(\''+d.u+'\')">'
+    +'<div class="t">'+esc(d.t)+'<small>'+esc(d.d)+'</small></div>'
+    +'<button title="移动到" onclick="event.stopPropagation();askMove(\''+d.u+'\')"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3zM12 11v6M9 14h6"/></svg></button>'
+    +'</div>').join(''):'<div class="empty">这个文件夹还没有日记</div>';
+}
+function toggleSel(u){selected.has(u)?selected.delete(u):selected.add(u);renderOrganize()}
+function rowClick(u){
+  if(selected.size){toggleSel(u);return;}
+  const d=diaries.find(x=>x.u===u);
+  go('diary');
+  if(d)document.getElementById('barTitle').textContent='查看：'+d.t;
+}
+function askMove(one){
+  pendingMove=one?[one]:[...selected];
+  const targets=cats.filter(c=>c!==activeCat);
+  document.getElementById('moveOpts').innerHTML=targets.map(c=>
+    '<div class="opt" onclick="doMove(\''+c+'\')"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>'+esc(c)+'</div>').join('');
+  document.getElementById('moveSheet').classList.add('show');
+}
+function closeMove(){document.getElementById('moveSheet').classList.remove('show')}
+function doMove(target){
+  for(const d of diaries)if(pendingMove.includes(d.u))d.c=target;
+  const n=pendingMove.length;
+  selected.clear();closeMove();renderOrganize();renderCatOverview();renderList(diaries);
+  alert('已移动 '+n+' 篇到「'+target+'」');
+}
+
+function go(p){
+  if(searching)closeSearch();
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(e=>e.classList.remove('on'));
+  document.getElementById('nav-'+p).classList.add('on');
+  document.getElementById('barTitle').textContent=p==='diary'?'JingerNote':(p==='cats'?'分类':'我的');
+  document.getElementById('fab').style.display=p==='me'?'none':'grid';
+  document.getElementById('diaryIcons').style.display=p==='diary'?'flex':'none';
+  document.getElementById('catAdd').style.display=p==='cats'?'flex':'none';
+  document.getElementById('filterRow').style.display=p==='diary'?'flex':'none';
+  if(p==='cats'){
+    activeCat=null;selected.clear();
+    document.getElementById('catOverview').style.display='block';
+    document.getElementById('catOrganize').style.display='none';
+    renderCatOverview();
+  }
+}
+renderList(diaries);renderCal();renderCatOverview();
+</script>
+</body>
+</html>

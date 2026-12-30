@@ -13,6 +13,9 @@ import os
 import socket
 import json
 import urllib.parse
+import urllib.request
+import io
+import sys
 
 # 获取脚本所在目录
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -94,6 +97,9 @@ class JNRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         if path == '/sync':
             self._handle_sync_page()
+            return
+        if path.startswith('/api/sync/qrcode'):
+            self._handle_qrcode()
             return
 
         # 默认: 静态文件
@@ -211,7 +217,6 @@ class JNRequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def _handle_sync_page(self):
         """显示同步页面（带二维码）"""
-        # 获取本机 IP
         hostname = socket.gethostname()
         try:
             local_ip = socket.gethostbyname(hostname)
@@ -220,6 +225,8 @@ class JNRequestHandler(http.server.SimpleHTTPRequestHandler):
         
         port = self.server.server_address[1]
         sync_url = f"http://{local_ip}:{port}"
+        
+        qr_api_url = f"/api/sync/qrcode?url={urllib.parse.quote(sync_url)}"
         
         html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -255,17 +262,6 @@ h1 {{ color: #333; margin-bottom: 8px; font-size: 28px; }}
     padding: 24px; 
     margin: 24px 0;
     display: inline-block;
-}}
-.qr-placeholder {{
-    width: 200px;
-    height: 200px;
-    background: #fff;
-    border: 2px dashed #ddd;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #999;
 }}
 .url-box {{
     background: #f0f0f0;
@@ -303,7 +299,11 @@ h1 {{ color: #333; margin-bottom: 8px; font-size: 28px; }}
   <p class="subtitle">扫码连接手机与电脑</p>
   
   <div class="qr-container">
-    <div id="qrcode" class="qr-placeholder">生成二维码中...</div>
+    <img id="qrcode" src="{qr_api_url}" width="200" height="200" alt="二维码" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+    <div id="qr-fallback" style="display:none; width:200px;height:200px;flex-direction:column;align-items:center;justify-content:center;color:#666;font-size:14px;border:2px dashed #ccc;border-radius:8px;">
+      <div style="font-size:24px;margin-bottom:8px;">📱</div>
+      <div>请手动输入地址</div>
+    </div>
   </div>
   
   <div class="url-box">{sync_url}</div>
@@ -324,29 +324,6 @@ h1 {{ color: #333; margin-bottom: 8px; font-size: 28px; }}
     </p>
   </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {{
-    const qrContainer = document.getElementById('qrcode');
-    qrContainer.innerHTML = '';
-    QRCode.toCanvas(document.createElement('canvas'), '{sync_url}', {{
-        width: 200,
-        margin: 2,
-        color: {{
-            dark: '#333',
-            light: '#fff'
-        }}
-    }}, function(error, canvas) {{
-        if (error) {{
-            qrContainer.textContent = '二维码生成失败';
-            console.error(error);
-        }} else {{
-            qrContainer.appendChild(canvas);
-        }}
-    }});
-}});
-</script>
 </body>
 </html>'''
         
@@ -354,6 +331,51 @@ document.addEventListener('DOMContentLoaded', function() {{
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.end_headers()
         self.wfile.write(html.encode('utf-8'))
+
+    def _handle_qrcode(self):
+        """生成二维码图片"""
+        try:
+            parsed = urllib.parse.urlparse(self.path)
+            params = urllib.parse.parse_qs(parsed.query)
+            url = params.get('url', [''])[0]
+            
+            if not url:
+                raise ValueError("Missing url parameter")
+            
+            try:
+                import qrcode
+                import io
+                qr = qrcode.QRCode(version=1, box_size=10, border=1)
+                qr.add_data(url)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white")
+                
+                buf = io.BytesIO()
+                img.save(buf, format='PNG')
+                buf.seek(0)
+                
+                self.send_response(200)
+                self.send_header('Content-Type', 'image/png')
+                self.send_header('Content-Length', buf.getbuffer().nbytes)
+                self.end_headers()
+                self.wfile.write(buf.getvalue())
+            except ImportError:
+                google_url = f"https://chart.googleapis.com/chart?chs=200x200&cht=qr&chl={urllib.parse.quote(url)}&choe=UTF-8"
+                try:
+                    with urllib.request.urlopen(google_url, timeout=5) as response:
+                        data = response.read()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'image/png')
+                    self.send_header('Content-Length', len(data))
+                    self.end_headers()
+                    self.wfile.write(data)
+                except:
+                    raise Exception("Cannot generate QR code")
+                    
+        except Exception as e:
+            self.send_response(302)
+            self.send_header('Location', 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + urllib.parse.quote('http://localhost:8080'))
+            self.end_headers()
 
     def log_message(self, format, *args):
         try:

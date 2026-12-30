@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JingerNote 写日记页 · 飞书式编辑器预览</title>
+<style>
+  :root{
+    --p:#4D44E3;--on-p:#FFFFFF;--pc:#E2DFFF;--on-pc:#0F0069;
+    --sec:#5E5C71;--sc:#E3E0F9;--on-sc:#1A1A2C;
+    --surf:#FFFBFF;--on-surf:#1C1B1F;--sv:#E4E1EC;--on-sv:#47464F;
+    --ol:#787680;--olv:#C8C5D0;--c1:#F5F4F6;--c2:#F0EFF2;--c3:#EAE9ED;
+    --inv:#313036;--on-inv:#F5EFF6;--scrim:rgba(28,27,31,.32);
+  }
+  .dark{
+    --p:#C3C0FF;--on-p:#1D00A5;--pc:#3323CC;--on-pc:#E2DFFF;
+    --sec:#C7C4DD;--sc:#464559;--on-sc:#E3E0F9;
+    --surf:#1C1B1F;--on-surf:#E5E1E6;--sv:#47464F;--on-sv:#C8C5D0;
+    --ol:#928F9A;--olv:#47464F;--c1:#26252B;--c2:#313037;--c3:#3C3B43;
+    --inv:#E5E1E6;--on-inv:#1C1B1F;--scrim:rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#ECEBF1;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;color:#1C1B1F;padding:28px 20px 48px}
+  .head{max-width:1200px;margin:0 auto 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .head h1{font-size:18px;font-weight:500;margin-bottom:6px}
+  .head p{font-size:13px;color:#5E5C71;line-height:1.8}
+  .theme-toggle{border:1px solid #C8C5D0;background:#fff;border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer;font-family:inherit;color:#1C1B1F}
+  .wrap{max-width:1200px;margin:0 auto;display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap}
+  .phone{width:352px;height:742px;background:var(--surf);color:var(--on-surf);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(28,27,31,.16);font-size:14px}
+  .desk{width:620px;height:460px;background:var(--surf);color:var(--on-surf);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(28,27,31,.16);font-size:14px}
+  .side{flex:1;min-width:290px;display:flex;flex-direction:column;gap:12px}
+  .card{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 8px rgba(28,27,31,.05)}
+  .card h2{font-size:14px;font-weight:500;margin-bottom:10px;color:#1C1B1F}
+  .card p,.card li{font-size:12px;color:#5E5C71;line-height:1.85}
+  .card ul{margin-left:16px}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tag{display:inline-block;background:#E3E0F9;color:#1A1A2C;border-radius:8px;padding:2px 8px;font-size:11px;margin:0 4px 4px 0}
+
+  .status{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px}
+  .bar{height:54px;flex:none;display:flex;align-items:center;padding:0 8px 0 6px;gap:2px}
+  .icobtn{width:40px;height:40px;border:0;background:transparent;border-radius:20px;display:grid;place-items:center;color:var(--on-sv);cursor:pointer;flex:none}
+  .icobtn:hover{background:var(--c2)}
+  .icobtn svg{width:19px;height:19px}
+  .spacer{flex:1}
+  .savestate{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--on-sv);padding:0 8px;white-space:nowrap}
+  .savestate svg{width:14px;height:14px;color:var(--p)}
+  .savestate.pending svg{opacity:.35}
+
+  .paper{flex:1;min-height:0;overflow:auto;display:none;flex-direction:column;padding:20px 30px 14px}
+  .paper.active{display:flex}
+  .dtitle{font-size:28px;font-weight:400;line-height:1.35;color:var(--on-surf);border:0;outline:0;background:transparent;font-family:inherit;width:100%;resize:none;overflow:hidden;display:block}
+  .dtitle::placeholder,.dbody::placeholder{color:var(--on-sv);opacity:.48}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;margin-bottom:16px}
+  .fchip{height:28px;padding:0 2px;border-radius:0;background:transparent;color:var(--p);border:0;display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;font-family:inherit}
+  .fchip svg{width:13px;height:13px}
+  .ichip{height:28px;padding:0 2px;border-radius:0;border:0;color:var(--on-sv);background:transparent;display:inline-flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;font-family:inherit}
+  .ichip svg{width:12px;height:12px}
+  .bodywrap{position:relative;flex:1;min-height:0;display:flex}
+  .dbody{flex:1;border:0;outline:0;background:transparent;font-family:inherit;font-size:15px;line-height:1.85;color:var(--on-surf);resize:none;width:100%}
+  .plus{position:absolute;left:-22px;top:2px;width:24px;height:24px;border:0;border-radius:12px;background:var(--c2);color:var(--on-sv);display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .15s}
+  .plus:hover{opacity:1;background:var(--sc);color:var(--on-sc)}
+  .plus svg{width:15px;height:15px}
+
+  .toolbar{height:50px;flex:none;display:flex;align-items:center;padding:0 12px;gap:2px;border-top:1px solid var(--olv);background:var(--surf)}
+  .tool{width:40px;height:40px;border:0;background:transparent;border-radius:20px;color:var(--on-sv);display:grid;place-items:center;cursor:pointer}
+  .tool:hover{background:var(--c2)}
+  .tool svg{width:19px;height:19px}
+  .tool.on{background:var(--sc);color:var(--on-sc)}
+  .count{margin-left:auto;font-size:11px;color:var(--on-sv);padding-right:4px}
+
+  .md h1{font-size:22px;font-weight:500;margin:4px 0 12px}
+  .md h2{font-size:17px;font-weight:500;margin:18px 0 8px}
+  .md p{font-size:15px;line-height:1.85;margin-bottom:12px}
+  .md ul{margin:0 0 12px 20px;font-size:15px;line-height:1.9}
+  .md blockquote{border-left:3px solid var(--p);background:var(--c1);padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;color:var(--on-sv);margin-bottom:12px}
+  .md .title{font-size:28px;font-weight:400;line-height:1.35;margin-bottom:16px}
+
+  /* 选中文字悬浮格式条：M3 inverseSurface 胶囊 */
+  .floatfmt{position:absolute;z-index:8;background:var(--inv);color:var(--on-inv);border-radius:20px;padding:4px 6px;display:none;align-items:center;gap:2px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+  .floatfmt.show{display:flex}
+  .floatfmt button{width:34px;height:34px;border:0;background:transparent;border-radius:17px;color:inherit;font-family:inherit;font-size:14px;cursor:pointer;display:grid;place-items:center}
+  .floatfmt button:hover{background:rgba(255,255,255,.12)}
+  .floatfmt button.b{font-weight:700}
+  .floatfmt button.i{font-style:italic}
+  .floatfmt button.s{text-decoration:line-through}
+  .floatfmt button code{font-size:12px;font-family:monospace}
+
+  /* / 与 + 快速插入菜单 */
+  .pop{position:absolute;inset:0;background:var(--scrim);display:none;align-items:flex-end;z-index:6}
+  .pop.show{display:flex}
+  .sheet{width:100%;background:var(--surf);border-radius:28px 28px 0 0;padding:12px 18px 24px}
+  .handle{width:32px;height:4px;border-radius:2px;background:var(--olv);margin:0 auto 12px}
+  .searchbox{height:40px;border-radius:10px;background:var(--c2);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:var(--on-sv);margin-bottom:8px}
+  .searchbox svg{width:16px;height:16px}
+  .opt{padding:10px;border-radius:10px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:12px}
+  .opt:hover{background:var(--c2)}
+  .opt .oi{width:32px;height:32px;border-radius:8px;background:var(--c2);display:grid;place-items:center;color:var(--on-sv);font-size:13px;flex:none}
+  .opt:hover .oi{background:var(--sc);color:var(--on-sc)}
+  .opt small{display:block;font-size:11px;color:var(--on-sv);margin-top:1px}
+
+  /* 桌面宽屏：左侧目录 + 居中纸张 */
+  .deskbody{flex:1;display:flex;min-height:0}
+  .outline{width:150px;flex:none;border-right:1px solid var(--olv);padding:14px 10px;overflow:auto}
+  .outline .oh{font-size:11px;color:var(--on-sv);margin-bottom:10px;padding-left:8px}
+  .outline a{display:block;font-size:11px;color:var(--on-sv);text-decoration:none;padding:6px 8px;border-radius:8px;line-height:1.4}
+  .outline a:hover,.outline a.on{background:var(--sc);color:var(--on-sc)}
+  .outline a.sub{padding-left:18px}
+  .deskpaper{flex:1;overflow:auto;padding:20px 36px;max-width:560px;margin:0 auto;width:100%}
+
+  .compare{font-size:12px;color:#5E5C71;line-height:1.85}
+  .compare b{font-weight:500;color:#1C1B1F}
+  .before{background:#FFF4F2;border-left:3px solid #BA1A1A}
+  .after{background:#F2F7F1;border-left:3px solid #2E7D32}
+  .tier{border:1px solid #C8C5D0;border-radius:10px;padding:10px 12px;margin-top:8px}
+  .tier.rec{border-color:#4D44E3;background:#F6F5FF}
+  .tier b{font-size:12px;color:#1C1B1F}
+  .tier p{font-size:11px;margin-top:3px}
+</style>
+</head>
+<body>
+<div class="head">
+  <div>
+    <h1>JingerNote 写日记页 · 飞书式编辑器预览</h1>
+    <p>试着点正文左侧的 <b>＋</b> 或输入 <b>/</b> 打开快速插入；选中一段正文看悬浮格式条。沿用 seed <b>#4F46E5</b> 的 Material You 色值。</p>
+  </div>
+  <button class="theme-toggle" id="themeBtn">切换深色</button>
+</div>
+
+<div class="wrap">
+  <!-- 手机：飞书式编辑 -->
+  <div class="phone" id="phone1">
+    <div class="status"><span>9:41</span><span>◖ ◉ ▮</span></div>
+    <div class="bar">
+      <button class="icobtn" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="spacer"></div>
+      <span class="savestate" id="saveState"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>已保存</span></span>
+      <button class="icobtn" id="toggleView" title="预览"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+
+    <div class="paper active" id="editPaper">
+      <textarea class="dtitle" rows="1" placeholder="请输入标题">初冬的傍晚</textarea>
+      <div class="meta">
+        <button class="fchip"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>生活<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <span class="ichip">#随笔 <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+        <span class="ichip">#散步 <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+        <button class="ichip">＋ 标签</button>
+      </div>
+      <div class="bodywrap">
+        <button class="plus" id="plusBtn" title="插入内容块"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <textarea class="dbody" id="dbody" spellcheck="false" placeholder="请输入正文… 输入 / 快速插入">下班绕路去了河边，天色刚好暗下来。
+
+## 今天的几件小事
+- 在旧书店淘到一本绝版的散文集
+- 沿河走了四公里，风很轻
+
+> 慢一点也没关系，日子不是赶出来的。</textarea>
+      </div>
+      <div class="floatfmt" id="floatfmt">
+        <button class="b" data-wrap="**" title="加粗">B</button>
+        <button class="i" data-wrap="*" title="斜体">I</button>
+        <button class="s" data-wrap="~~" title="删除线">S</button>
+        <button data-wrap="`" title="行内代码"><code>&lt;/&gt;</code></button>
+      </div>
+    </div>
+
+    <div class="paper" id="previewPaper">
+      <div class="md">
+        <div class="title">初冬的傍晚</div>
+        <p>下班绕路去了河边，天色刚好暗下来。</p>
+        <h2>今天的几件小事</h2>
+        <ul><li>在旧书店淘到一本绝版的散文集</li><li>沿河走了四公里，风很轻</li></ul>
+        <blockquote>慢一点也没关系，日子不是赶出来的。</blockquote>
+      </div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <button class="tool on" id="insertTool" title="插入内容块"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+      <button class="tool" title="段落格式"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></button>
+      <button class="tool" title="图片"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
+      <button class="tool" title="粘贴图片"><svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+      <button class="tool" title="表格"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
+      <span class="count" id="count">62 字</span>
+    </div>
+
+    <!-- / 快速插入弹层 -->
+    <div class="pop" id="insertPop" onclick="if(event.target===this)hidePops()">
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span id="slashQuery">/ 快速插入</span></div>
+        <div id="insertList">
+          <div class="opt" data-ins="\n## "><span class="oi">H2</span><div>二级标题<small>## 标题</small></div></div>
+          <div class="opt" data-ins="\n- "><span class="oi">≡</span><div>无序列表<small>- 列表项</small></div></div>
+          <div class="opt" data-ins="\n- [ ] "><span class="oi">☑</span><div>待办清单<small>- [ ] 待办</small></div></div>
+          <div class="opt" data-ins="\n> "><span class="oi">❝</span><div>引用<small>&gt; 引用内容</small></div></div>
+          <div class="opt" data-ins="\n---\n"><span class="oi">―</span><div>分割线<small>---</small></div></div>
+          <div class="opt" data-ins="\n![图片](images/"><span class="oi">▧</span><div>图片<small>从相册选图或直接粘贴</small></div></div>
+          <div class="opt" data-ins="\n| 列1 | 列2 |\n| --- | --- |\n|  |  |\n"><span class="oi">⊞</span><div>表格<small>指定行列后插入</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 桌面宽屏 -->
+  <div class="desk" id="desk1">
+    <div class="status"><span>初冬的傍晚 · 日记</span><span>◖ ◉ ▮</span></div>
+    <div class="bar" style="height:48px">
+      <button class="icobtn" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="spacer"></div>
+      <span class="savestate"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>已保存</span></span>
+      <button class="icobtn" title="更多"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    </div>
+    <div class="deskbody">
+      <div class="outline">
+        <div class="oh">目录</div>
+        <a href="#" class="on">初冬的傍晚</a>
+        <a href="#" class="sub">今天的几件小事</a>
+      </div>
+      <div class="deskpaper">
+        <div style="font-size:28px;font-weight:400;line-height:1.35;margin-bottom:12px">初冬的傍晚</div>
+        <div class="meta" style="margin-top:0">
+          <span class="fchip">生活</span><span class="ichip">#随笔</span><span class="ichip">#散步</span>
+        </div>
+        <div class="md" style="font-size:15px">
+          <p>下班绕路去了河边，天色刚好暗下来。</p>
+          <h2>今天的几件小事</h2>
+          <ul><li>在旧书店淘到一本绝版的散文集</li><li>沿河走了四公里，风很轻</li><li>路边的银杏叶落了满地</li></ul>
+          <blockquote>慢一点也没关系，日子不是赶出来的。</blockquote>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 说明 -->
+  <div class="side">
+    <div class="card after">
+      <h2>飞书文档的四个关键要素</h2>
+      <div class="compare">
+        <b>1. 空白两行起步</b><br>
+        新建文档只有「请输入标题」「请输入正文」，没有表单 label、没有填充底色，也没有常驻的保存按钮。<br><br>
+        <b>2. 实时自动保存</b><br>
+        官方 FAQ 原文：所有编辑都实时自动保存，「无需手动点击保存按钮」。顶栏只给一个安静的已保存状态。<br><br>
+        <b>3. 工具按需浮现，不常驻一排</b><br>
+        三种浮动入口：<code>/</code> 快速插入（行首或空格后）、行首 <code>＋</code> 菜单、选中文字时上方悬浮格式条。官方明确「不支持把工具栏固定展示在顶部」。<br><br>
+        <b>4. 格式克制 + 自动目录</b><br>
+        飞书反对用多级标题堆字号、滥用高亮块；桌面端左侧按标题自动生成目录。
+      </div>
+    </div>
+    <div class="card">
+      <h2>JingerNote 两档落地方式</h2>
+      <div class="tier rec">
+        <b>档位 A · 飞书骨架 + Markdown 内核（推荐）</b>
+        <p>无框纸张、自动保存、<code>/</code> 与 <code>＋</code> 插入、选中文字悬浮格式条、桌面端目录；底层仍是 <code>content.md</code> 纯文本，插入/格式化都转成 Markdown 语法，保留「编辑/预览」切换。不改存储、不破坏同步与全文搜索，单测可控。</p>
+      </div>
+      <div class="tier">
+        <b>档位 B · 完整块级所见即所得</b>
+        <p>把 <code>content.md</code> 解析成块列表（标题/段落/列表/引用/图片/表格），块外显示渲染样式、点击进编辑，支持 <code>⋮⋮</code> 块操作与块间拖拽，再序列化回 Markdown。视觉最接近飞书，但编辑器架构重写：跨块光标、中文 IME、粘贴图片、撤销栈都是坑，工作量与测试量数倍于 A。</p>
+      </div>
+    </div>
+    <div class="card before">
+      <h2>和上一版的差别</h2>
+      <div class="compare">
+        <span class="tag">去掉顶栏 SegmentedButton</span>
+        <span class="tag">编辑/预览收成单个图标</span>
+        <span class="tag">＋ / 悬浮格式条</span>
+        <span class="tag">桌面端目录大纲</span>
+        <p style="margin-top:8px">上一版只是「去掉保存按钮 + 无框输入框」，控件还是常驻的；这一版把工具收进按需浮现的菜单，才是飞书真正的交互骨架。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  let dark=false;
+  $('#themeBtn').onclick=()=>{dark=!dark;$$('.phone,.desk').forEach(p=>p.classList.toggle('dark',dark));$('#themeBtn').textContent=dark?'切换浅色':'切换深色';};
+
+  let saveTimer;
+  function touchSave(){
+    const st=$('#saveState');
+    st.classList.add('pending');st.querySelector('span').textContent='保存中…';
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>$$('.savestate').forEach(s=>{s.classList.remove('pending');s.querySelector('span').textContent='已保存';}),900);
+  }
+
+  // 编辑 / 预览切换
+  $('#toggleView').onclick=()=>{
+    const toPreview=$('#editPaper').classList.toggle('active')===false;
+    $('#previewPaper').classList.toggle('active',toPreview);
+    $('#toolbar').style.display=toPreview?'none':'flex';
+    $('#toggleView').title=toPreview?'编辑':'预览';
+    $('#floatfmt').classList.remove('show');
+  };
+
+  // / 与 ＋ 快速插入
+  const body=$('#dbody');
+  function showInsert(q){$('#insertPop').classList.add('show');$('#slashQuery').textContent=q||'/ 快速插入';}
+  function hidePops(){$('#insertPop').classList.remove('show');$('#floatfmt').classList.remove('show');}
+  $('#plusBtn').onclick=()=>showInsert();
+  $('#insertTool').onclick=()=>showInsert();
+  body.addEventListener('input',()=>{
+    $('#count').textContent=body.value.replace(/\s/g,'').length+' 字';
+    touchSave();
+    if(body.value.endsWith('/')){showInsert('/ ');}
+  });
+  $$('#insertList .opt').forEach(o=>o.onclick=()=>{
+    const s=body.selectionStart||body.value.length;
+    const e=body.selectionEnd||s;
+    const ins=o.dataset.ins;
+    body.value=body.value.slice(0,s)+ins+body.value.slice(e);
+    body.focus();body.selectionStart=body.selectionEnd=s+ins.length;
+    $('#count').textContent=body.value.replace(/\s/g,'').length+' 字';
+    hidePops();touchSave();
+  });
+
+  // 选中文字 → 悬浮格式条
+  body.addEventListener('mouseup',()=>setTimeout(()=>{
+    if(body.selectionStart===body.selectionEnd){$('#floatfmt').classList.remove('show');return;}
+    const f=$('#floatfmt');
+    f.classList.add('show');
+    f.style.left=Math.max(12,Math.min(230,body.selectionStart%220))+'px';
+    f.style.top='76px';
+  },10));
+  $$('#floatfmt button').forEach(b=>b.onclick=()=>{
+    const s=body.selectionStart,e=body.selectionEnd,w=b.dataset.wrap;
+    if(s===e)return;
+    body.value=body.value.slice(0,s)+w+body.value.slice(s,e)+w+body.value.slice(e);
+    body.focus();body.selectionStart=s+w.length;body.selectionEnd=e+w.length;
+    $('#floatfmt').classList.remove('show');touchSave();
+  });
+  $$('.dtitle,.dbody').forEach(el=>el.addEventListener('input',touchSave));
+</script>
+</body>
+</html>

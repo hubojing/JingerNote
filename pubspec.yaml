@@ -24,9 +24,11 @@ dependencies:
   shelf_cors_headers: ^0.1.5
   url_launcher: ^6.2.2
   qr_flutter: ^4.1.0
-  mobile_scanner: ^4.0.1
+  mobile_scanner: ^5.1.0
 
   cupertino_icons: ^1.0.2
+  super_clipboard: ^0.8.19
+  lucide_icons: ^0.257.0
 
 dev_dependencies:
   flutter_test:
@@ -35,3 +37,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+# 本地 fork 的 mobile_scanner（含相机启动链路埋点与已捕获异常修复）。
+# 原因：mobile_scanner ≥5.2.0 要求 Dart ≥3.4.0，当前 Flutter 3.19.6（Dart 3.3.4）
+# 用不了官方修好 Android 16 相机问题的 7.4.x；而 5.1.1 的 `start()` 在部分机型上
+# 会静默挂起（future 永不完成）且异常未捕获会崩宿主 App。
+# fork 内容见 third_party/mobile_scanner/README-fork.md。
+dependency_overrides:
+  mobile_scanner:
+    path: third_party/mobile_scanner
